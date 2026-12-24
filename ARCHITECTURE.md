@@ -1,12 +1,12 @@
 # Architecture
 
-This is the plan. Nothing is built yet.
+This is the plan. Only the Docker setup, an empty Vue app, and the first API endpoints exist.
 
 ## Main flow
 
 ```mermaid
 flowchart TD
-    UI[React dashboard] -->|create an error| API[FastAPI]
+    UI[Vue dashboard] -->|create an error| API[FastAPI]
     API -->|OpenTelemetry| SIG[SigNoz]
     SIG -->|alert webhook| AG[AI agent - LangGraph]
     AG -->|read logs| SIG
@@ -21,7 +21,7 @@ flowchart TD
 
 | Part | Job |
 | --- | --- |
-| React | Show incidents and create test errors |
+| Vue | Show incidents and create test errors |
 | FastAPI | Run the API and receive the alert webhook |
 | OpenTelemetry | Collect logs, traces, and metrics |
 | SigNoz | Store the data and send alerts |

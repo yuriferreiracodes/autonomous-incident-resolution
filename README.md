@@ -11,7 +11,7 @@ Learn Python and AI Engineering. I write the code. AI is my mentor and reviewer.
 | Area | Tools |
 | --- | --- |
 | Backend | Python, FastAPI, Pydantic, Pytest |
-| Frontend | React |
+| Frontend | Vue |
 | Observability | Docker, OpenTelemetry, SigNoz |
 | AI | LangGraph |
 | Integration | GitHub |
@@ -30,10 +30,20 @@ Learn Python and AI Engineering. I write the code. AI is my mentor and reviewer.
 
 ## First PR
 
-- [ ] Start the FastAPI project
-- [ ] Create `GET /health`
-- [ ] Create an endpoint that raises an error
+- [x] Start the FastAPI project
+- [x] Create `GET /health`
+- [x] Create an endpoint that raises an error
 - [ ] Add structured logs
 - [ ] Write tests with Pytest
 
 No AI inside the app in this step.
+
+## Run
+
+```bash
+docker compose up --build
+```
+
+- Frontend: http://localhost:5173
+- Backend: http://localhost:8000/docs
+- Tests: `docker compose exec backend pytest`
