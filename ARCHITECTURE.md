@@ -7,6 +7,7 @@ The MVP goes from an error to a GitHub issue, with a human approval in the middl
 ```mermaid
 flowchart TD
     UI[React dashboard] -->|create a test error| API[FastAPI]
+    SHOP[Demo shop] -->|customer hits a bug| API
     API -->|unhandled exception| INC[(Incident)]
     EXT[SigNoz or Alertmanager] -->|alert webhook| INC
     INC -->|user clicks Analyze| AG[LangGraph: analyze]
@@ -64,6 +65,7 @@ A "resolved" alert does the same. If the error comes back later, it opens a new 
 | Rules without a key | Anyone can try the full flow for free | It knows only three errors |
 | Analysis starts with a click | The user controls the AI cost | Not fully autonomous yet |
 | Collect errors in the app first | The flow works without SigNoz, which uses a lot of memory | No traces or metrics yet |
+| Demo shop inside the same app | The middleware catches its errors with no extra code | Less real than a separate service, which can come with OpenTelemetry |
 
 ## Security
 

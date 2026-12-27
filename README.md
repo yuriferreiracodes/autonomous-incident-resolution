@@ -9,6 +9,7 @@ Error or alert → incident → AI analysis → human approval → GitHub issue
 ## Features
 
 - **Error detection**: an unhandled exception becomes an incident with its traceback, source code, and request logs. Repeated errors are counted, not duplicated.
+- **Demo shop**: a small coffee shop with real bugs. Use it like a customer, and each crash becomes an incident.
 - **Alert webhook**: accepts alerts in the Alertmanager format.
 - **Root cause analysis**: Claude returns a typed root cause, fix plan, and confidence level. Without an API key, simple rules replace the AI.
 - **Human approval**: you see the exact issue text before it is sent. The workflow state survives a restart.
@@ -32,9 +33,12 @@ docker compose up --build
 ```
 
 - Dashboard: http://localhost:5173
+- Demo shop: http://localhost:5173/#/shop
 - API docs: http://localhost:8000/docs
 
-Open the dashboard, click **Division by zero**, then **Analyze**, then **Approve** or **Reject**.
+Open the demo shop and try to break it: for example, buy as **Guest**. Follow the link to the incident, click **Analyze**, then **Approve** or **Reject**.
+
+The dashboard also has buttons that create a test error with one click.
 
 To send an alert from outside:
 

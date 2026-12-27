@@ -42,7 +42,7 @@ export interface AppConfig {
   github_repository: string | null
 }
 
-class ApiError extends Error {
+export class ApiError extends Error {
   constructor(
     message: string,
     readonly body: { incident_id?: number | null } | null,
@@ -91,3 +91,21 @@ export async function triggerError(name: string): Promise<number | null> {
   }
   return null
 }
+
+export interface Product {
+  id: number
+  name: string
+  price: number
+}
+
+export interface Order {
+  product_id: number
+  customer: 'member' | 'guest'
+  payment: 'card' | 'gift_card'
+}
+
+export const listProducts = () => request<Product[]>('/shop/products')
+export const getRating = (id: number) =>
+  request<{ average: number; count: number }>(`/shop/products/${id}/rating`)
+export const createOrder = (order: Order) =>
+  post<{ product: string; total: number; sent_to: string }>('/shop/orders', order)

@@ -16,7 +16,7 @@ from app.evidence import incident_from_exception
 from app.github import build_github
 from app.logging_config import configure_logging, request_id_var
 from app.repository import IncidentRepository
-from app.routers import errors, incidents, webhooks
+from app.routers import errors, incidents, shop, webhooks
 from app.schemas import AppConfig
 from app.service import IncidentNotFound, IncidentService, InvalidTransition
 from app.workflow import IncidentWorkflow
@@ -117,6 +117,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app.include_router(errors.router)
     app.include_router(incidents.router)
+    app.include_router(shop.router)
     app.include_router(webhooks.router)
     return app
 

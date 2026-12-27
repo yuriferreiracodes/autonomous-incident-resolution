@@ -7,6 +7,7 @@ import {
   Layers,
   LoaderCircle,
   ShieldCheck,
+  Store,
   Timer,
 } from 'lucide-react'
 import type { AppConfig, Incident } from '../api'
@@ -66,6 +67,16 @@ export default function Sidebar({
           )
         })}
       </nav>
+
+      <section aria-labelledby="demo">
+        <h2 id="demo" className="side-title">
+          Demo app
+        </h2>
+        <a className="nav-item" href="#/shop">
+          <Store size={16} aria-hidden />
+          Open the coffee shop
+        </a>
+      </section>
 
       <section aria-labelledby="simulate">
         <h2 id="simulate" className="side-title">
