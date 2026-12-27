@@ -6,8 +6,6 @@ An app that catches its own errors, explains the root cause with AI, and opens a
 Error or alert → incident → AI analysis → human approval → GitHub issue
 ```
 
-![Dashboard with an incident, its root cause, and its fix plan](docs/dashboard.png)
-
 ## Features
 
 - **Error detection**: an unhandled exception becomes an incident with its traceback, source code, and request logs. Repeated errors are counted, not duplicated.
