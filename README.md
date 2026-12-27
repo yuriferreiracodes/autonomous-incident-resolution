@@ -14,6 +14,7 @@ Error or alert → incident → AI analysis → human approval → GitHub issue
 - **Root cause analysis**: Claude returns a typed root cause, fix plan, and confidence level. Without an API key, simple rules replace the AI.
 - **Human approval**: you see the exact issue text before it is sent. The workflow state survives a restart.
 - **Structured logs**: JSON, with one ID per request.
+- **Traces**: OpenTelemetry records the steps of each request. Jaeger shows them.
 
 ## Stack
 
@@ -22,6 +23,7 @@ Error or alert → incident → AI analysis → human approval → GitHub issue
 | Backend | Python 3.13, FastAPI, Pydantic, SQLite |
 | Frontend | React, TypeScript, Vite |
 | AI | Claude, LangGraph |
+| Observability | OpenTelemetry, Jaeger |
 | Tooling | Docker, uv, Pytest |
 
 ## Quick start
@@ -35,8 +37,11 @@ docker compose up --build
 - Dashboard: http://localhost:5173
 - Demo shop: http://localhost:5173/#/shop
 - API docs: http://localhost:8000/docs
+- Traces (Jaeger): http://localhost:16686
 
 Open the demo shop and try to break it: for example, buy as **Guest**. Follow the link to the incident, click **Analyze**, then **Approve** or **Reject**.
+
+To see the steps of an order, open Jaeger, choose the service `coffee-shop-api`, and click **Find Traces**.
 
 The dashboard also has buttons that create a test error with one click.
 
@@ -81,7 +86,8 @@ docker compose exec frontend npm run build
 - [x] Alert webhook
 - [x] AI analysis with human approval
 - [x] GitHub issues
-- [ ] OpenTelemetry and SigNoz
+- [x] OpenTelemetry traces with Jaeger
+- [ ] Metrics and alerts with SigNoz
 - [ ] Tools for the agent, so it can ask for more data
 - [ ] Automatic fixes with pull requests and recovery checks
 - [ ] AI evals and login

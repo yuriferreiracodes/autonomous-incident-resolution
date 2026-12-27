@@ -7,6 +7,8 @@ services:
     env_file:
       - path: .env
         required: false
+    environment:
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
     volumes:
       - ./backend/app:/code/app
       - ./backend/tests:/code/tests
@@ -24,6 +26,12 @@ services:
       - ./frontend/vite.config.js:/code/vite.config.js
     depends_on:
       - backend
+
+  # Shows the traces. It keeps them in memory, so a restart deletes them.
+  jaeger:
+    image: jaegertracing/jaeger:2.23.0
+    ports:
+      - "127.0.0.1:16686:16686"
 
 volumes:
   incident-data:
