@@ -1,4 +1,5 @@
 from fastapi import FastAPI
+from opentelemetry import trace
 from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
 from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
 from opentelemetry.sdk.resources import SERVICE_NAME, Resource
@@ -22,8 +23,9 @@ def build_tracer_provider(settings: Settings) -> TracerProvider | None:
     return provider
 
 
-def instrument_app(app: FastAPI, provider: TracerProvider) -> None:
-    """Create one span for each request."""
+def enable_tracing(app: FastAPI, provider: TracerProvider) -> None:
+    """Create one span for each request, and turn on the spans in the code."""
+    trace.set_tracer_provider(provider)
     FastAPIInstrumentor.instrument_app(
         app,
         tracer_provider=provider,

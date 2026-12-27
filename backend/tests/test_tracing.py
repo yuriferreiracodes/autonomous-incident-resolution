@@ -5,28 +5,17 @@ from opentelemetry.sdk.trace.export import SimpleSpanProcessor
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 from opentelemetry.trace import StatusCode
 
-from app import main
-from app.config import Settings
+from app.main import create_app
 from app.tracing import build_tracer_provider
 
 
 @pytest.fixture(scope="module")
-def traced(tmp_path_factory):
+def traced(make_settings, tmp_path_factory):
     """One app for the whole file: OpenTelemetry accepts only one global provider."""
     exporter = InMemorySpanExporter()
     provider = TracerProvider()
     provider.add_span_processor(SimpleSpanProcessor(exporter))
-    settings = Settings(
-        data_dir=tmp_path_factory.mktemp("data"),
-        anthropic_api_key=None,
-        github_token=None,
-        github_repository=None,
-        webhook_token=None,
-        otel_exporter_otlp_endpoint=None,
-    )
-    with pytest.MonkeyPatch.context() as patch:
-        patch.setattr(main, "build_tracer_provider", lambda settings: provider)
-        app = main.create_app(settings)
+    app = create_app(make_settings(tmp_path_factory.mktemp("data")), provider)
     with TestClient(app) as client:
         yield client, exporter
 

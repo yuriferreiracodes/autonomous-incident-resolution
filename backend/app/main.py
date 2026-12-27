@@ -9,6 +9,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
 from langgraph.checkpoint.sqlite import SqliteSaver
 from opentelemetry import trace
+from opentelemetry.sdk.trace import TracerProvider
 
 from app.analyzers import build_analyzer
 from app.config import Settings
@@ -20,7 +21,7 @@ from app.repository import IncidentRepository
 from app.routers import errors, incidents, shop, webhooks
 from app.schemas import AppConfig
 from app.service import IncidentNotFound, IncidentService, InvalidTransition
-from app.tracing import build_tracer_provider, instrument_app
+from app.tracing import build_tracer_provider, enable_tracing
 from app.workflow import IncidentWorkflow
 
 logger = logging.getLogger(__name__)
@@ -30,10 +31,6 @@ logger = logging.getLogger(__name__)
 async def lifespan(app: FastAPI):
     """Runs once: before `yield` at startup, after it at shutdown."""
     settings: Settings = app.state.settings
-    provider = app.state.tracer_provider
-    if provider:
-        # Global, so `trace.get_tracer()` works in every file
-        trace.set_tracer_provider(provider)
     settings.data_dir.mkdir(parents=True, exist_ok=True)
 
     repository = IncidentRepository(settings.data_dir / "incidents.db")
@@ -49,8 +46,8 @@ async def lifespan(app: FastAPI):
         yield
     finally:
         connection.close()
-        if provider:
-            provider.shutdown()  # Sends the last spans
+        if app.state.tracer_provider:
+            app.state.tracer_provider.shutdown()  # Sends the last spans
 
 
 async def handle_request(request: Request, call_next):
@@ -100,15 +97,19 @@ async def record_incident(request: Request, exc: Exception, request_id: str) -> 
         return None
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
-    """Tests call this with their own settings."""
+def create_app(
+    settings: Settings | None = None, tracer_provider: TracerProvider | None = None
+) -> FastAPI:
+    """Uvicorn calls this without arguments. Tests pass their own."""
     configure_logging()
+    settings = settings or Settings()
+    tracer_provider = tracer_provider or build_tracer_provider(settings)
     app = FastAPI(title="Autonomous Incident Resolution", lifespan=lifespan)
-    app.state.settings = settings or Settings()
+    app.state.settings = settings
+    app.state.tracer_provider = tracer_provider
     app.middleware("http")(handle_request)
-    app.state.tracer_provider = build_tracer_provider(app.state.settings)
-    if app.state.tracer_provider:
-        instrument_app(app, app.state.tracer_provider)
+    if tracer_provider:
+        enable_tracing(app, tracer_provider)
 
     @app.exception_handler(IncidentNotFound)
     def not_found(request: Request, exc: IncidentNotFound):
@@ -136,6 +137,3 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(shop.router)
     app.include_router(webhooks.router)
     return app
-
-
-app = create_app()
