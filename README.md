@@ -1,49 +1,91 @@
 # Autonomous Incident Resolution
 
-An app that finds, explains, and fixes its own errors with AI. A human approves each fix.
+An app that catches its own errors, explains the root cause with AI, and opens a GitHub issue after a human approves it. React + FastAPI + LangGraph.
 
-## Goal
+```
+Error or alert → incident → AI analysis → human approval → GitHub issue
+```
 
-Learn Python and AI Engineering. I write the code. AI is my mentor and reviewer.
+## Features
+
+- **Error detection**: an unhandled exception becomes an incident with its traceback, source code, and request logs. Repeated errors are counted, not duplicated.
+- **Demo shop**: a small coffee shop with real bugs. Use it like a customer, and each crash becomes an incident.
+- **Alert webhook**: accepts alerts in the Alertmanager format.
+- **Root cause analysis**: Claude returns a typed root cause, fix plan, and confidence level. Without an API key, simple rules replace the AI.
+- **Human approval**: you see the exact issue text before it is sent. The workflow state survives a restart.
+- **Structured logs**: JSON, with one ID per request.
 
 ## Stack
 
 | Area | Tools |
 | --- | --- |
-| Backend | Python, FastAPI, Pydantic, Pytest |
-| Frontend | Vue |
-| Observability | Docker, OpenTelemetry, SigNoz |
-| AI | LangGraph |
-| Integration | GitHub |
+| Backend | Python 3.13, FastAPI, Pydantic, SQLite |
+| Frontend | React, TypeScript, Vite |
+| AI | Claude, LangGraph |
+| Tooling | Docker, uv, Pytest |
 
-## Roadmap
+## Quick start
 
-- [ ] 1. **Backend**: REST endpoints and error handling
-- [ ] 2. **Frontend**: dashboard and buttons to create errors
-- [ ] 3. **Observability**: logs, traces, and metrics in SigNoz
-- [ ] 4. **Incident detection**: alerts and webhook
-- [ ] 5. **AI agent**: read logs and find the root cause
-- [ ] 6. **Agentic workflow**: state, tool calling, and human approval
-- [ ] 7. **GitHub**: create issues and pull requests
-- [ ] 8. **Self-healing**: fix, test, and check the recovery
-- [ ] 9. **Production**: AI evals, security, and resilience
-
-## First PR
-
-- [x] Start the FastAPI project
-- [x] Create `GET /health`
-- [x] Create an endpoint that raises an error
-- [ ] Add structured logs
-- [ ] Write tests with Pytest
-
-No AI inside the app in this step.
-
-## Run
+You need Docker. No API keys are required.
 
 ```bash
 docker compose up --build
 ```
 
-- Frontend: http://localhost:5173
-- Backend: http://localhost:8000/docs
-- Tests: `docker compose exec backend pytest`
+- Dashboard: http://localhost:5173
+- Demo shop: http://localhost:5173/#/shop
+- API docs: http://localhost:8000/docs
+
+Open the demo shop and try to break it: for example, buy as **Guest**. Follow the link to the incident, click **Analyze**, then **Approve** or **Reject**.
+
+The dashboard also has buttons that create a test error with one click.
+
+To send an alert from outside:
+
+```bash
+curl -X POST http://localhost:8000/webhooks/alerts \
+  -H 'Content-Type: application/json' \
+  -d '{"alerts": [{"status": "firing", "labels": {"alertname": "HighErrorRate"}, "annotations": {"summary": "5xx rate is above 5%"}}]}'
+```
+
+Send it again with `"status": "resolved"` to close the incident.
+
+## Configuration
+
+Every value is optional. Run `cp .env.example .env`, fill it in, then run `docker compose up -d`.
+
+| Variable | Without it |
+| --- | --- |
+| `ANTHROPIC_API_KEY` | Simple rules analyze the incidents |
+| `ANTHROPIC_MODEL` | Uses `claude-opus-5-6` |
+| `GITHUB_TOKEN`, `GITHUB_REPOSITORY` | Approving is a dry run: no issue is created |
+| `WEBHOOK_TOKEN` | The webhook accepts every request |
+
+With an Anthropic key, the evidence (code, logs, and traceback) is sent to Anthropic. Issues in a public repository are public.
+
+## Tests
+
+```bash
+docker compose exec backend pytest        # never calls Claude or GitHub
+docker compose exec frontend npm run build
+```
+
+## Limits
+
+- The API has no login, so Docker opens the ports only on `127.0.0.1`.
+- The app opens issues. It does not change code yet.
+
+## Roadmap
+
+- [x] Backend, dashboard, and error detection
+- [x] Alert webhook
+- [x] AI analysis with human approval
+- [x] GitHub issues
+- [ ] OpenTelemetry and SigNoz
+- [ ] Tools for the agent, so it can ask for more data
+- [ ] Automatic fixes with pull requests and recovery checks
+- [ ] AI evals and login
+
+See [ARCHITECTURE.md](ARCHITECTURE.md) for the design, the decisions, and their trade-offs.
+
+This is a personal project to learn Python and AI engineering.

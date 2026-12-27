@@ -5,13 +5,20 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build"
-  },
-  "dependencies": {
-    "vue": "^3.5.48"
+    "build": "tsc && vite build"
   },
   "devDependencies": {
-    "@vitejs/plugin-vue": "^6.1.2",
-    "vite": "^8.4.5"
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
+  },
+  "dependencies": {
+    "@fontsource-variable/geist-mono": "^6.0.0",
+    "@fontsource-variable/inter": "^6.0.0",
+    "lucide-react": "^1.96.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   }
 }
