@@ -6,7 +6,7 @@ The MVP goes from an error to a GitHub issue, with a human approval in the middl
 
 ```mermaid
 flowchart TD
-    UI[Vue dashboard] -->|create a test error| API[FastAPI]
+    UI[React dashboard] -->|create a test error| API[FastAPI]
     API -->|unhandled exception| INC[(Incident)]
     EXT[SigNoz or Alertmanager] -->|alert webhook| INC
     INC -->|user clicks Analyze| AG[LangGraph: analyze]
@@ -57,6 +57,7 @@ A "resolved" alert does the same. If the error comes back later, it opens a new 
 | LangGraph | Saves the state while it waits for a human | More to learn than a simple loop |
 | Human approval | The AI can be wrong. The human sees the exact issue text | Slower fixes |
 | SQLite | No extra service, and safe after a restart | One machine only |
+| React with TypeScript | Common in AI products. The types show mistakes in the API data early | The types are a manual copy of `schemas.py` |
 | Plain SQL, no ORM | Few queries, easy to read | We write migrations by hand later |
 | Agent inside the API | One service to run and debug | Work stops if the API restarts. The incident becomes `failed` and can be retried |
 | Claude with structured output | The answer always follows a Pydantic model | Costs money and needs a key |
