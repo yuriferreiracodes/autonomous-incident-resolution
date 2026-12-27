@@ -2,15 +2,20 @@ services:
   backend:
     build: ./backend
     ports:
-      - "8000:8000"
+      # Only this machine can connect: the API has no login
+      - "127.0.0.1:8000:8000"
+    env_file:
+      - path: .env
+        required: false
     volumes:
       - ./backend/app:/code/app
       - ./backend/tests:/code/tests
+      - incident-data:/code/data
 
   frontend:
     build: ./frontend
     ports:
-      - "5173:5173"
+      - "127.0.0.1:5173:5173"
     environment:
       API_URL: http://backend:8000
     volumes:
@@ -19,3 +24,6 @@ services:
       - ./frontend/vite.config.js:/code/vite.config.js
     depends_on:
       - backend
+
+volumes:
+  incident-data:

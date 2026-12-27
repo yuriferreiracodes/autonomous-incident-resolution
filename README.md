@@ -18,25 +18,15 @@ Learn Python and AI Engineering. I write the code. AI is my mentor and reviewer.
 
 ## Roadmap
 
-- [ ] 1. **Backend**: REST endpoints and error handling
-- [ ] 2. **Frontend**: dashboard and buttons to create errors
-- [ ] 3. **Observability**: logs, traces, and metrics in SigNoz
-- [ ] 4. **Incident detection**: alerts and webhook
-- [ ] 5. **AI agent**: read logs and find the root cause
-- [ ] 6. **Agentic workflow**: state, tool calling, and human approval
-- [ ] 7. **GitHub**: create issues and pull requests
+- [x] 1. **Backend**: REST endpoints and error handling
+- [x] 2. **Frontend**: dashboard and buttons to create errors
+- [ ] 3. **Observability**: logs, traces, and metrics in SigNoz (only JSON logs exist)
+- [x] 4. **Incident detection**: alerts and webhook
+- [x] 5. **AI agent**: read logs and find the root cause
+- [ ] 6. **Agentic workflow**: state, tool calling, and human approval (tool calling is missing)
+- [ ] 7. **GitHub**: create issues and pull requests (only issues exist)
 - [ ] 8. **Self-healing**: fix, test, and check the recovery
 - [ ] 9. **Production**: AI evals, security, and resilience
-
-## First PR
-
-- [x] Start the FastAPI project
-- [x] Create `GET /health`
-- [x] Create an endpoint that raises an error
-- [ ] Add structured logs
-- [ ] Write tests with Pytest
-
-No AI inside the app in this step.
 
 ## Run
 
@@ -44,6 +34,35 @@ No AI inside the app in this step.
 docker compose up --build
 ```
 
-- Frontend: http://localhost:5173
-- Backend: http://localhost:8000/docs
+- Dashboard: http://localhost:5173
+- API docs: http://localhost:8000/docs
 - Tests: `docker compose exec backend pytest`
+
+It works without any keys: simple rules replace the AI, and approving is a dry run.
+
+## Connect Claude and GitHub
+
+```bash
+cp .env.example .env   # then fill in the values
+docker compose up -d
+```
+
+- `ANTHROPIC_API_KEY`: Claude analyzes the incidents. The evidence is sent to Anthropic.
+- `GITHUB_TOKEN` and `GITHUB_REPOSITORY`: an approved incident creates an issue. In a public
+  repository, everyone can read it.
+
+## Try it
+
+1. Open the dashboard and click **Division by zero**.
+2. Click **Analyze** and read the root cause and the issue draft.
+3. Click **Approve** or **Reject**.
+
+Send an alert, like SigNoz does:
+
+```bash
+curl -X POST http://localhost:8000/webhooks/alerts \
+  -H 'Content-Type: application/json' \
+  -d '{"alerts": [{"status": "firing", "labels": {"alertname": "HighErrorRate"}, "annotations": {"summary": "5xx rate is above 5%"}}]}'
+```
+
+Send it again with `"status": "resolved"` to close the incident.
