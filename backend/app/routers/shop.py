@@ -8,9 +8,11 @@ import logging
 from typing import Literal
 
 from fastapi import APIRouter, HTTPException
+from opentelemetry import trace
 from pydantic import BaseModel
 
 logger = logging.getLogger(__name__)
+tracer = trace.get_tracer(__name__)
 router = APIRouter(prefix="/shop", tags=["shop"])
 
 PRODUCTS = {
@@ -58,11 +60,13 @@ def find_product(product_id: int) -> dict:
     return PRODUCTS[product_id]
 
 
+@tracer.start_as_current_span("average_rating")
 def average_rating(ratings: list[int]) -> float:
     logger.info("Calculating the average of %s ratings", len(ratings))
     return round(sum(ratings) / len(ratings), 1)
 
 
+@tracer.start_as_current_span("charge")
 def charge(payment: str, total: int) -> None:
     logger.info("Charging $%s with %s", total, payment)
     if PROVIDER_SECONDS[payment] > PAYMENT_TIMEOUT_SECONDS:
@@ -71,6 +75,7 @@ def charge(payment: str, total: int) -> None:
         )
 
 
+@tracer.start_as_current_span("send_receipt")
 def send_receipt(customer: dict, product: dict) -> Receipt:
     logger.info("Sending the receipt to %s", customer["name"])
     email = customer["email"]

@@ -49,6 +49,7 @@ A "resolved" alert does the same. If the error comes back later, it opens a new 
 | `evidence.py` | Collect traceback, source code, and logs. Remove secrets |
 | `github.py` | Write the issue draft and send it |
 | `repository.py` | All the SQL |
+| `tracing.py` | Set up OpenTelemetry and send traces |
 
 ## Decisions
 
@@ -64,20 +65,22 @@ A "resolved" alert does the same. If the error comes back later, it opens a new 
 | Claude with structured output | The answer always follows a Pydantic model | Costs money and needs a key |
 | Rules without a key | Anyone can try the full flow for free | It knows only three errors |
 | Analysis starts with a click | The user controls the AI cost | Not fully autonomous yet |
-| Collect errors in the app first | The flow works without SigNoz, which uses a lot of memory | No traces or metrics yet |
-| Demo shop inside the same app | The middleware catches its errors with no extra code | Less real than a separate service, which can come with OpenTelemetry |
+| Collect errors in the app first | The flow works without SigNoz, which uses a lot of memory | No metrics yet |
+| OpenTelemetry with Jaeger | One small container with a UI. The code can send to SigNoz later, with a new endpoint | Only traces, and a restart deletes them |
+| Demo shop inside the same app | The middleware catches its errors with no extra code | Less real than a separate service, so all the spans come from one service |
 
 ## Security
 
 - The API has no login. Docker opens the ports only on `127.0.0.1`.
 - Evidence is sent to Anthropic when a key is set. Common secret formats are removed first, but
   no filter finds everything.
+- Traces stay in the local Jaeger. Error messages in traces are not redacted.
 - Text in logs and alerts can try to trick the AI. The AI has no tools, and a human reads the
   draft before it leaves the app.
 
 ## Next steps
 
-- OpenTelemetry and SigNoz. The webhook already accepts the Alertmanager format.
+- Metrics and alerts with SigNoz. The webhook already accepts the Alertmanager format.
 - Tools for the agent, so it can ask for more logs.
 - Pull requests, tests, and recovery checks.
 - Login and AI evals.

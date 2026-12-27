@@ -20,6 +20,9 @@ class Settings(BaseSettings):
     # Without a token, the webhook accepts every request
     webhook_token: SecretStr | None = None
 
+    # Without an endpoint, no traces are sent. Example: http://jaeger:4318
+    otel_exporter_otlp_endpoint: str | None = None
+
     @field_validator("*", mode="before")
     @classmethod
     def empty_means_default(cls, value, info):

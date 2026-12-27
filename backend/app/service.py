@@ -1,6 +1,8 @@
 import logging
 from uuid import uuid4
 
+from opentelemetry import trace
+
 from app.analyzers import AnalysisError
 from app.evidence import alert_fingerprint, incident_from_alert
 from app.repository import IncidentRepository
@@ -8,6 +10,7 @@ from app.schemas import AlertPayload, Incident, IncidentStatus, NewIncident
 from app.workflow import IncidentWorkflow
 
 logger = logging.getLogger(__name__)
+tracer = trace.get_tracer(__name__)
 
 CAN_ANALYZE = {IncidentStatus.OPEN, IncidentStatus.REJECTED, IncidentStatus.FAILED}
 # Not while the agent works: its result would arrive after the incident is closed
@@ -81,7 +84,11 @@ class IncidentService:
         """Slow with AI. It runs after the response is sent."""
         extra = {"incident_id": incident.id}
         try:
-            analysis, draft = self._workflow.start(incident, incident.thread_id)
+            with tracer.start_as_current_span(
+                "analyze_incident",
+                attributes={"app.incident_id": incident.id, "app.analyzer": self.analyzer_name},
+            ):
+                analysis, draft = self._workflow.start(incident, incident.thread_id)
         except Exception as exc:
             # Nobody is waiting for this call, so save the error where the user can see it
             logger.exception("Analysis failed", extra=extra)

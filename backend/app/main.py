@@ -8,6 +8,7 @@ from fastapi import FastAPI, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
 from langgraph.checkpoint.sqlite import SqliteSaver
+from opentelemetry import trace
 
 from app.analyzers import build_analyzer
 from app.config import Settings
@@ -19,6 +20,7 @@ from app.repository import IncidentRepository
 from app.routers import errors, incidents, shop, webhooks
 from app.schemas import AppConfig
 from app.service import IncidentNotFound, IncidentService, InvalidTransition
+from app.tracing import build_tracer_provider, instrument_app
 from app.workflow import IncidentWorkflow
 
 logger = logging.getLogger(__name__)
@@ -28,6 +30,10 @@ logger = logging.getLogger(__name__)
 async def lifespan(app: FastAPI):
     """Runs once: before `yield` at startup, after it at shutdown."""
     settings: Settings = app.state.settings
+    provider = app.state.tracer_provider
+    if provider:
+        # Global, so `trace.get_tracer()` works in every file
+        trace.set_tracer_provider(provider)
     settings.data_dir.mkdir(parents=True, exist_ok=True)
 
     repository = IncidentRepository(settings.data_dir / "incidents.db")
@@ -43,23 +49,30 @@ async def lifespan(app: FastAPI):
         yield
     finally:
         connection.close()
+        if provider:
+            provider.shutdown()  # Sends the last spans
 
 
 async def handle_request(request: Request, call_next):
     """Give each request an ID, log it, and turn unexpected errors into incidents."""
     request_id = uuid4().hex
     request_id_var.set(request_id)
+    span = trace.get_current_span()
+    span.set_attribute("app.request_id", request_id)
     start = time.perf_counter()
     try:
         response = await call_next(request)
     except Exception as exc:
         logger.exception("Unhandled error")
+        incident_id = await record_incident(request, exc, request_id)
+        if incident_id is not None:
+            span.set_attribute("app.incident_id", incident_id)
         response = JSONResponse(
             status_code=500,
             content={
                 "detail": "Internal server error",
                 "request_id": request_id,
-                "incident_id": await record_incident(request, exc, request_id),
+                "incident_id": incident_id,
             },
         )
     response.headers["X-Request-ID"] = request_id
@@ -93,6 +106,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app = FastAPI(title="Autonomous Incident Resolution", lifespan=lifespan)
     app.state.settings = settings or Settings()
     app.middleware("http")(handle_request)
+    app.state.tracer_provider = build_tracer_provider(app.state.settings)
+    if app.state.tracer_provider:
+        instrument_app(app, app.state.tracer_provider)
 
     @app.exception_handler(IncidentNotFound)
     def not_found(request: Request, exc: IncidentNotFound):
