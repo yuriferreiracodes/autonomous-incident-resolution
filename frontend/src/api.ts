@@ -16,6 +16,8 @@ export interface Incident {
   message: string
   status: IncidentStatus
   occurrences: number
+  first_seen: string
+  last_seen: string
   evidence: {
     traceback: string | null
     location: string | null
