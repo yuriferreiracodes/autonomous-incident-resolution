@@ -79,7 +79,7 @@ export default function Shop() {
     <div className="shop">
       <header>
         <Coffee size={22} aria-hidden />
-        <h1>Ada's Coffee</h1>
+        <h1>Latin America Coffee Shop</h1>
         <a href="#/">
           <ArrowLeft size={14} aria-hidden /> Incident dashboard
         </a>
